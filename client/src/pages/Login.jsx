@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
 import {
   Mail,
   Lock,
@@ -9,20 +10,27 @@ import {
   ArrowRight,
   Loader2,
 } from "lucide-react";
+
 import AuthLayout from "../Components/AuthLayout.jsx";
+import { useAuth } from "../Context/AuthContext.jsx";
 
 const Login = () => {
   const navigate = useNavigate();
 
+  // AuthContext
+  const { loginUser } = useAuth();
+
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
     rememberMe: false,
   });
 
+  // Handle Input Changes
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
 
@@ -30,28 +38,49 @@ const Login = () => {
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
+
+    setError("");
   };
 
+  // Handle Login
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (!formData.email.trim() || !formData.password) {
+    const email = formData.email.trim().toLowerCase();
+    const password = formData.password;
+
+    if (!email || !password) {
       setError("Please enter your email and password.");
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setError("Please enter a valid email address.");
       return;
     }
 
-    // UI-only for now. Connect your login API in the next step.
-    setLoading(true);
-
     try {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      setError("Login API is not connected yet. We'll connect it next.");
+      setLoading(true);
+
+      // Login through AuthContext
+      await loginUser({
+        email,
+        password,
+      });
+
+      // Redirect after successful login
+      navigate("/dashboard", { replace: true });
+
+    } catch (err) {
+      console.error("Login error:", err);
+
+      setError(
+        err.response?.data?.message ||
+        err.message ||
+        "Login failed. Please try again."
+      );
+
     } finally {
       setLoading(false);
     }
@@ -63,6 +92,8 @@ const Login = () => {
       subtitle="Enter your credentials to access your dashboard."
     >
       <form onSubmit={handleSubmit} className="space-y-5">
+
+        {/* Error Message */}
         {error && (
           <div
             role="alert"
@@ -72,15 +103,18 @@ const Login = () => {
           </div>
         )}
 
+        {/* Email */}
         <div>
           <label className="mb-2 block text-sm font-semibold text-slate-700">
             Email address
           </label>
+
           <div className="relative">
             <Mail
               size={19}
               className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
             />
+
             <input
               type="email"
               name="email"
@@ -88,20 +122,24 @@ const Login = () => {
               onChange={handleChange}
               placeholder="you@example.com"
               autoComplete="email"
+              required
               className="w-full rounded-xl border border-slate-200 bg-white py-3.5 pl-12 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
             />
           </div>
         </div>
 
+        {/* Password */}
         <div>
           <label className="mb-2 block text-sm font-semibold text-slate-700">
             Password
           </label>
+
           <div className="relative">
             <Lock
               size={19}
               className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
             />
+
             <input
               type={showPassword ? "text" : "password"}
               name="password"
@@ -109,20 +147,30 @@ const Login = () => {
               onChange={handleChange}
               placeholder="Enter your password"
               autoComplete="current-password"
+              required
               className="w-full rounded-xl border border-slate-200 bg-white py-3.5 pl-12 pr-12 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
             />
+
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={
+                showPassword ? "Hide password" : "Show password"
+              }
               className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700"
             >
-              {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+              {showPassword ? (
+                <EyeOff size={19} />
+              ) : (
+                <Eye size={19} />
+              )}
             </button>
           </div>
         </div>
 
+        {/* Remember Me and Forgot Password */}
         <div className="flex flex-wrap items-center justify-between gap-3">
+
           <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
             <input
               type="checkbox"
@@ -131,6 +179,7 @@ const Login = () => {
               onChange={handleChange}
               className="h-4 w-4 rounded border-slate-300 accent-blue-600"
             />
+
             Remember me
           </label>
 
@@ -140,8 +189,10 @@ const Login = () => {
           >
             Forgot password?
           </Link>
+
         </div>
 
+        {/* Submit Button */}
         <button
           type="submit"
           disabled={loading}
@@ -150,7 +201,7 @@ const Login = () => {
           {loading ? (
             <>
               <Loader2 size={18} className="animate-spin" />
-              Please wait...
+              Signing in...
             </>
           ) : (
             <>
@@ -159,10 +210,13 @@ const Login = () => {
             </>
           )}
         </button>
+
       </form>
 
+      {/* Signup Link */}
       <p className="mt-8 text-center text-sm text-slate-500">
         Don't have an account?{" "}
+
         <Link
           to="/signup"
           className="font-semibold text-blue-600 hover:text-blue-700"
@@ -170,6 +224,7 @@ const Login = () => {
           Create account
         </Link>
       </p>
+
     </AuthLayout>
   );
 };

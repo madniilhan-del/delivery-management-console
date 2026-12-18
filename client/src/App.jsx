@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard";
 
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/SignUp.jsx";
+import VerifyEmail from "./pages/VerifyEmail.jsx";
 
 const Orders = () => <h1 className="text-2xl font-bold">Orders Page</h1>;
 const Drivers = () => <h1 className="text-2xl font-bold">Drivers Page</h1>;
@@ -31,6 +32,8 @@ const App = () => {
         {/* Authentication */}
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        
         <Route
           path="/forgot-password"
           element={<AuthPlaceholder title="Forgot Password" />}

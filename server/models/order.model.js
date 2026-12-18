@@ -15,6 +15,30 @@ const orderSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Store location for nearest rider calculation
+    storeLocation: {
+      latitude: {
+        type: Number,
+        required: true,
+      },
+      longitude: {
+        type: Number,
+        required: true,
+      },
+    },
+
+    // Customer delivery location
+    deliveryLocation: {
+      latitude: {
+        type: Number,
+        required: true,
+      },
+      longitude: {
+        type: Number,
+        required: true,
+      },
+    },
+
     orderStatus: {
       type: String,
       enum: [
@@ -34,6 +58,34 @@ const orderSchema = new mongoose.Schema(
       min: 0,
     },
 
+    // Assigned delivery rider
+    assignedRider: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    assignedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // Automatic cancellation
+    expiresAt: {
+      type: Date,
+      default: null,
+    },
+
+    cancelledAt: {
+      type: Date,
+      default: null,
+    },
+
+    deliveredAt: {
+      type: Date,
+      default: null,
+    },
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -42,6 +94,11 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Useful indexes
+orderSchema.index({ orderStatus: 1 });
+orderSchema.index({ assignedRider: 1, orderStatus: 1 });
+orderSchema.index({ expiresAt: 1 });
 
 const Order = mongoose.model("Order", orderSchema);
 

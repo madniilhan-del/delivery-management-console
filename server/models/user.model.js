@@ -29,6 +29,30 @@ const userSchema = new mongoose.Schema(
       default: "user",
     },
 
+    // Identifies whether a user is a delivery rider
+    isRider: {
+      type: Boolean,
+      default: false,
+    },
+
+    // Rider availability
+    isAvailable: {
+      type: Boolean,
+      default: false,
+    },
+
+    // Rider's current location
+    currentLocation: {
+      latitude: {
+        type: Number,
+        default: null,
+      },
+      longitude: {
+        type: Number,
+        default: null,
+      },
+    },
+
     isVerified: {
       type: Boolean,
       default: false,
@@ -36,6 +60,8 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+userSchema.index({ isRider: 1, isAvailable: 1 });
 
 const User = mongoose.model("User", userSchema);
 
