@@ -7,19 +7,16 @@ import {
   useState,
 } from "react";
 
-import axios from "axios";
+import api, {
+  setAccessToken as setApiAccessToken,
+} from "../Services/api.js";
+
+import socket from "../Services/socket.js";
 
 const AuthContext = createContext(null);
 
-const API_URL = "http://localhost:5000/auth";
-
-const api = axios.create({
-  baseURL: API_URL,
-  withCredentials: true,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+// Prevent duplicate refresh requests.
+let refreshPromise = null;
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -28,38 +25,50 @@ export const AuthProvider = ({ children }) => {
 
   const tokenRef = useRef(null);
 
+  // ==========================================
+  // UPDATE ACCESS TOKEN
+  // ==========================================
+
   const updateAccessToken = (token) => {
     tokenRef.current = token;
+
     setAccessToken(token);
+    setApiAccessToken(token);
   };
 
-  // Axios request interceptor
-  useEffect(() => {
-    const interceptorId = api.interceptors.request.use(
-      (config) => {
-        if (tokenRef.current) {
-          config.headers.Authorization =
-            `Bearer ${tokenRef.current}`;
-        }
+  // ==========================================
+  // SOCKET CONNECTION
+  // ==========================================
 
-        return config;
-      },
-      (error) => Promise.reject(error)
-    );
+  useEffect(() => {
+    if (!accessToken) {
+      socket.disconnect();
+      return;
+    }
+
+    // Update socket authentication before connecting.
+    if (socket.connected) {
+      socket.disconnect();
+    }
+
+    socket.connect();
 
     return () => {
-      api.interceptors.request.eject(interceptorId);
+      socket.disconnect();
     };
-  }, []);
+  }, [accessToken]);
 
-  // Get current logged-in user
+  // ==========================================
+  // GET CURRENT USER
+  // ==========================================
+
   const getMe = async (token = tokenRef.current) => {
     try {
-      const response = await api.get("/me", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      if (token) {
+        updateAccessToken(token);
+      }
+
+      const response = await api.get("/auth/me");
 
       const currentUser =
         response.data.user || response.data;
@@ -68,39 +77,71 @@ export const AuthProvider = ({ children }) => {
 
       return currentUser;
     } catch (error) {
-      setUser(null);
+      if (error.response?.status === 401) {
+        updateAccessToken(null);
+        setUser(null);
+      }
+
       throw error;
     }
   };
 
-  // Refresh access token
+  // ==========================================
+  // REFRESH ACCESS TOKEN
+  // ==========================================
+
   const refreshAccessToken = async () => {
-    try {
-      const response = await api.post("/refresh");
-
-      const newToken = response.data.accessToken;
-
-      if (!newToken) {
-        throw new Error("Access token not received");
-      }
-
-      updateAccessToken(newToken);
-
-      return newToken;
-    } catch (error) {
-      updateAccessToken(null);
-      setUser(null);
-
-      return null;
+    if (refreshPromise) {
+      return refreshPromise;
     }
+
+    refreshPromise = (async () => {
+      try {
+        const response = await api.post("/auth/refresh");
+
+        const newToken = response.data.accessToken;
+
+        if (!newToken) {
+          throw new Error("Access token not received");
+        }
+
+        updateAccessToken(newToken);
+
+        return newToken;
+      } catch (error) {
+        updateAccessToken(null);
+        setUser(null);
+
+        if (error.response?.status !== 401) {
+          console.error(
+            "Refresh token error:",
+            error.response?.data || error.message
+          );
+        }
+
+        return null;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+
+    return refreshPromise;
   };
 
-  // Login
-  const loginUser = async (credentials) => {
-    const response = await api.post("/login", credentials);
+  // ==========================================
+  // LOGIN
+  // ==========================================
 
-    const { user: loggedInUser, accessToken: token } =
-      response.data;
+  const loginUser = async (credentials) => {
+    const response = await api.post(
+      "/auth/login",
+      credentials
+    );
+
+    const {
+      user: loggedInUser,
+      accessToken: token,
+    } = response.data;
 
     if (!token) {
       throw new Error("Access token not received");
@@ -112,34 +153,49 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
-  // Register
+  // ==========================================
+  // REGISTER
+  // ==========================================
+
   const registerUser = async (userData) => {
-    const response = await api.post("/register", userData);
+    const response = await api.post(
+      "/auth/register",
+      userData
+    );
 
     return response.data;
   };
 
-  // Logout current device
+  // ==========================================
+  // LOGOUT CURRENT DEVICE
+  // ==========================================
+
   const logOutUser = async () => {
     try {
-      await api.post("/logout");
+      await api.post("/auth/logout");
     } finally {
       updateAccessToken(null);
       setUser(null);
     }
   };
 
-  // Logout all devices
+  // ==========================================
+  // LOGOUT ALL DEVICES
+  // ==========================================
+
   const logOutAllDevices = async () => {
     try {
-      await api.post("/logout-all");
+      await api.post("/auth/logout-all");
     } finally {
       updateAccessToken(null);
       setUser(null);
     }
   };
 
-  // Initialize authentication
+  // ==========================================
+  // INITIALIZE AUTHENTICATION
+  // ==========================================
+
   useEffect(() => {
     let mounted = true;
 
@@ -151,7 +207,10 @@ export const AuthProvider = ({ children }) => {
           await getMe(token);
         }
       } catch (error) {
-        console.error("Authentication initialization failed:", error);
+        console.error(
+          "Authentication initialization failed:",
+          error
+        );
 
         updateAccessToken(null);
         setUser(null);
@@ -169,16 +228,24 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
+  // ==========================================
+  // CONTEXT VALUE
+  // ==========================================
+
   const value = {
     user,
     accessToken,
     loading,
+
     loginUser,
     registerUser,
+
     logOutUser,
     logOutAllDevices,
+
     getMe,
     refreshAccessToken,
+
     isAuthenticated: Boolean(user),
   };
 
@@ -188,6 +255,10 @@ export const AuthProvider = ({ children }) => {
     </AuthContext.Provider>
   );
 };
+
+// ==========================================
+// CUSTOM HOOK
+// ==========================================
 
 export const useAuth = () => {
   const context = useContext(AuthContext);

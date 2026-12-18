@@ -1,8 +1,48 @@
 
 import mongoose from "mongoose";
 
+// ==========================================
+// LOCATION SUB-SCHEMA
+// ==========================================
+
+const locationSchema = new mongoose.Schema(
+  {
+    latitude: {
+      type: Number,
+      required: true,
+      min: -90,
+      max: 90,
+    },
+
+    longitude: {
+      type: Number,
+      required: true,
+      min: -180,
+      max: 180,
+    },
+  },
+  {
+    _id: false,
+  }
+);
+
+// ==========================================
+// ORDER SCHEMA
+// ==========================================
+
 const orderSchema = new mongoose.Schema(
   {
+    // ==========================================
+    // CUSTOMER DETAILS
+    // ==========================================
+
+    customerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+
     customerName: {
       type: String,
       required: true,
@@ -15,42 +55,27 @@ const orderSchema = new mongoose.Schema(
       trim: true,
     },
 
-    // Store location for nearest rider calculation
+    // ==========================================
+    // STORE GPS LOCATION
+    // ==========================================
+
     storeLocation: {
-      latitude: {
-        type: Number,
-        required: true,
-      },
-      longitude: {
-        type: Number,
-        required: true,
-      },
+      type: locationSchema,
+      required: true,
     },
 
-    // Customer delivery location
+    // ==========================================
+    // CUSTOMER DELIVERY GPS LOCATION
+    // ==========================================
+
     deliveryLocation: {
-      latitude: {
-        type: Number,
-        required: true,
-      },
-      longitude: {
-        type: Number,
-        required: true,
-      },
+      type: locationSchema,
+      required: true,
     },
 
-    orderStatus: {
-      type: String,
-      enum: [
-        "pending",
-        "assigned",
-        "picked_up",
-        "in_transit",
-        "delivered",
-        "cancelled",
-      ],
-      default: "pending",
-    },
+    // ==========================================
+    // ORDER AMOUNT
+    // ==========================================
 
     totalAmount: {
       type: Number,
@@ -58,10 +83,40 @@ const orderSchema = new mongoose.Schema(
       min: 0,
     },
 
-    // Assigned delivery rider
+    // ==========================================
+    // ORDER LIFECYCLE
+    // ==========================================
+
+    orderStatus: {
+      type: String,
+      enum: [
+        "placed",
+        "accepted",
+        "rider_assigned",
+        "picked_up",
+        "delivered",
+        "cancelled",
+      ],
+      default: "placed",
+      index: true,
+    },
+
+    // ==========================================
+    // ASSIGNED RIDER
+    // ==========================================
+
     assignedRider: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
+      default: null,
+    },
+
+    // ==========================================
+    // ORDER TIMESTAMPS
+    // ==========================================
+
+    acceptedAt: {
+      type: Date,
       default: null,
     },
 
@@ -70,13 +125,7 @@ const orderSchema = new mongoose.Schema(
       default: null,
     },
 
-    // Automatic cancellation
-    expiresAt: {
-      type: Date,
-      default: null,
-    },
-
-    cancelledAt: {
+    pickedUpAt: {
       type: Date,
       default: null,
     },
@@ -86,19 +135,63 @@ const orderSchema = new mongoose.Schema(
       default: null,
     },
 
+    cancelledAt: {
+      type: Date,
+      default: null,
+    },
+
+    // ==========================================
+    // AUTO CANCELLATION
+    // ==========================================
+
+    expiresAt: {
+      type: Date,
+      default: () => new Date(Date.now() + 2 * 60 * 1000),
+      index: true,
+    },
+
+    // ==========================================
+    // ORDER CREATOR
+    // ==========================================
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      index: true,
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
-// Useful indexes
-orderSchema.index({ orderStatus: 1 });
-orderSchema.index({ assignedRider: 1, orderStatus: 1 });
-orderSchema.index({ expiresAt: 1 });
+// ==========================================
+// INDEXES
+// ==========================================
+
+orderSchema.index({
+  orderStatus: 1,
+  expiresAt: 1,
+});
+
+orderSchema.index({
+  assignedRider: 1,
+  orderStatus: 1,
+});
+
+orderSchema.index({
+  customerId: 1,
+  createdAt: -1,
+});
+
+orderSchema.index({
+  createdAt: -1,
+});
+
+// ==========================================
+// MODEL
+// ==========================================
 
 const Order = mongoose.model("Order", orderSchema);
 

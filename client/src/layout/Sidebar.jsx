@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 
+import { useAuth } from "../Context/AuthContext.jsx";
+
 import {
   LayoutDashboard,
   ClipboardList,
@@ -13,21 +15,76 @@ import {
   X,
   Package,
   ChevronRight,
+  ShieldCheck,
+  ShoppingBag,
 } from "lucide-react";
 
-const navigation = [
+// ==========================================
+// ADMIN NAVIGATION
+// ==========================================
+
+const adminNavigation = [
   { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
   { name: "Orders", path: "/orders", icon: ClipboardList },
   { name: "Drivers", path: "/drivers", icon: Users },
   { name: "Deliveries", path: "/deliveries", icon: Truck },
   { name: "Live Tracking", path: "/tracking", icon: MapPinned },
+  { name: "Admin Requests", path: "/admin-requests", icon: ShieldCheck },
   { name: "Settings", path: "/settings", icon: Settings },
 ];
+
+// ==========================================
+// RIDER NAVIGATION
+// ==========================================
+
+const riderNavigation = [
+  { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+  { name: "Orders", path: "/orders", icon: ClipboardList },
+  { name: "Settings", path: "/settings", icon: Settings },
+];
+
+// ==========================================
+// CUSTOMER NAVIGATION
+// ==========================================
+
+const customerNavigation = [
+  { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+  { name: "My Orders", path: "/my-orders", icon: ShoppingBag },
+  { name: "Settings", path: "/settings", icon: Settings },
+];
+
+// ==========================================
+// SIDEBAR
+// ==========================================
 
 const Sidebar = () => {
   const [isOpen, setIsOpen] = useState(false);
 
+  const { user } = useAuth();
+
   const closeSidebar = () => setIsOpen(false);
+
+  const isAdmin = user?.role === "admin";
+
+  const isRider =
+    user?.role === "user" && user?.isRider === true;
+
+  const isCustomer =
+    user?.role === "user" && user?.isRider !== true;
+
+  const navigation = isAdmin
+    ? adminNavigation
+    : isRider
+      ? riderNavigation
+      : isCustomer
+        ? customerNavigation
+        : [];
+
+  const roleLabel = isAdmin
+    ? "ADMIN PANEL"
+    : isRider
+      ? "RIDER PANEL"
+      : "CUSTOMER PANEL";
 
   return (
     <>
@@ -65,6 +122,7 @@ const Sidebar = () => {
               <h1 className="text-lg font-bold tracking-wide">
                 Delivery<span className="text-blue-400">Pro</span>
               </h1>
+
               <p className="text-[11px] tracking-wider text-gray-400">
                 MANAGEMENT CONSOLE
               </p>
@@ -83,8 +141,12 @@ const Sidebar = () => {
 
         {/* Navigation */}
         <div className="flex-1 overflow-y-auto px-4 py-6">
-          <p className="mb-4 px-3 text-xs font-semibold uppercase tracking-[2px] text-gray-500">
+          <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-[2px] text-gray-500">
             Main Menu
+          </p>
+
+          <p className="mb-4 px-3 text-[10px] font-semibold tracking-wider text-blue-400">
+            {roleLabel}
           </p>
 
           <nav className="space-y-2">
@@ -115,6 +177,7 @@ const Sidebar = () => {
                               : "text-gray-400 group-hover:text-white"
                           }
                         />
+
                         <span>{item.name}</span>
                       </div>
 

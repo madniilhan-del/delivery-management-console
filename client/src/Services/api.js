@@ -8,6 +8,11 @@ export const setAccessToken = (token) => {
   accessToken = token;
 };
 
+// Get current access token (used by Socket.IO).
+export const getAccessToken = () => {
+  return accessToken;
+};
+
 // Clear access token during logout.
 export const clearAccessToken = () => {
   accessToken = null;

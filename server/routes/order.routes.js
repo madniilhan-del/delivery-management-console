@@ -4,58 +4,61 @@ import express from "express";
 import {
   createOrder,
   getAllOrders,
+  getMyOrders,
   getOrderById,
   updateOrder,
   cancelOrder,
   getRiderOrders,
+  acceptOrder,
   updateOrderStatus,
 } from "../controllers/order.controller.js";
 
-import { protect } from "../middlewares/auth.middleware.js";
+import {
+  protect,
+  authorizeAdmin,
+  authorizeRider,
+} from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
-// Authentication middleware
 router.use(protect);
 
-// Admin authorization
-const adminOnly = (req, res, next) => {
-  if (!req.user || req.user.role !== "admin") {
-    return res.status(403).json({
-      success: false,
-      message: "Admin access required",
-    });
-  }
+// ==========================================
+// CUSTOMER + ADMIN
+// ==========================================
 
-  next();
-};
+router.post("/", createOrder);
 
-// Rider authorization
-const riderOnly = (req, res, next) => {
-  if (!req.user || req.user.isRider !== true) {
-    return res.status(403).json({
-      success: false,
-      message: "Rider access required",
-    });
-  }
+// ==========================================
+// ADMIN ROUTES
+// ==========================================
 
-  next();
-};
+router.get("/", authorizeAdmin, getAllOrders);
 
-// Admin routes
-router.post("/", adminOnly, createOrder);
+router.patch("/:id/accept", authorizeAdmin, acceptOrder);
 
-router.get("/", adminOnly, getAllOrders);
+router.put("/:id", authorizeAdmin, updateOrder);
 
-router.get("/:id", adminOnly, getOrderById);
+router.patch("/:id/cancel", authorizeAdmin, cancelOrder);
 
-router.put("/:id", adminOnly, updateOrder);
+// ==========================================
+// CUSTOMER ROUTES
+// ==========================================
 
-router.patch("/:id/cancel", adminOnly, cancelOrder);
+router.get("/my-orders", getMyOrders);
 
-// Rider routes
-router.get("/rider/my-orders", riderOnly, getRiderOrders);
+// ==========================================
+// RIDER ROUTES
+// ==========================================
 
-router.patch("/:id/status", riderOnly, updateOrderStatus);
+router.get("/rider/my-orders", authorizeRider, getRiderOrders);
+
+router.patch("/:id/status", authorizeRider, updateOrderStatus);
+
+// ==========================================
+// SHARED ORDER DETAILS
+// ==========================================
+
+router.get("/:id", getOrderById);
 
 export default router;

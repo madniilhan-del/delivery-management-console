@@ -4,17 +4,31 @@ import cors from "cors";
 import morgan from "morgan";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-
+import http from "http";
+import userRoutes from "./routes/user.routes.js"
 import connectDB from "./config/db.js";
 import appconfig from "./config/config.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import orderRoutes from "./routes/order.routes.js";
+import adminrequestRoutes from "./routes/adminRequest.routes.js";
+
+import {
+  startAutoCancelService,
+} from "./Services/autoCancel.service.js";
+
+import {
+  startRiderMovementService,
+} from "./Services/riderMovement.service.js";
+
+import {
+  initializeSocket,
+} from "./Services/socket.service.js";
 
 const app = express();
 
 // ======================================
-// MIDDLEWARE
+// 1. MIDDLEWARE
 // ======================================
 
 app.use(
@@ -25,37 +39,50 @@ app.use(
 );
 
 app.use(helmet());
-
 app.use(cookieParser());
-
 app.use(morgan("dev"));
-
 app.use(express.json());
-
 app.use(express.urlencoded({ extended: true }));
 
 // ======================================
-// ROUTES
+// 2. ROUTES
 // ======================================
 
 app.use("/auth", authRoutes);
 app.use("/orders", orderRoutes);
+app.use("/admin-requests",adminrequestRoutes);
+app.use("/users",userRoutes);
+// ======================================
+// 3. HTTP SERVER
+// ======================================
+
+const httpServer = http.createServer(app);
 
 // ======================================
-// SERVER START
+// 4. SERVER START
 // ======================================
 
 const PORT = appconfig.PORT || 5000;
 
 const startServer = async () => {
   try {
+    // Connect MongoDB first
     await connectDB();
 
-    app.listen(PORT, () => {
-      console.log(
-        `Server is running on http://localhost:${PORT}`
-      );
+    console.log("MongoDB connected successfully.");
+
+    // Initialize Socket.IO
+    initializeSocket(httpServer);
+
+    // Start background services
+    startAutoCancelService();
+    startRiderMovementService();
+
+    // Start HTTP server
+    httpServer.listen(PORT, () => {
+      console.log(`Server running on http://localhost:${PORT}`);
     });
+
   } catch (error) {
     console.error("Server startup failed:", error);
     process.exit(1);

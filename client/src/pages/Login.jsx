@@ -17,7 +17,6 @@ import { useAuth } from "../Context/AuthContext.jsx";
 const Login = () => {
   const navigate = useNavigate();
 
-  // AuthContext
   const { loginUser } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
@@ -30,7 +29,7 @@ const Login = () => {
     rememberMe: false,
   });
 
-  // Handle Input Changes
+  // HANDLE INPUT CHANGE
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
 
@@ -42,7 +41,7 @@ const Login = () => {
     setError("");
   };
 
-  // Handle Login
+  // HANDLE LOGIN
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -63,24 +62,44 @@ const Login = () => {
     try {
       setLoading(true);
 
-      // Login through AuthContext
-      await loginUser({
+      const response = await loginUser({
         email,
         password,
       });
 
-      // Redirect after successful login
-      navigate("/dashboard", { replace: true });
+      const loggedInUser = response?.user;
 
+      if (!loggedInUser) {
+        throw new Error("User information not received.");
+      }
+
+      // ROLE-BASED NAVIGATION
+
+      // ADMIN
+      if (loggedInUser.role === "admin") {
+        navigate("/dashboard", { replace: true });
+      }
+
+      // RIDER
+      else if (
+        loggedInUser.role === "user" &&
+        loggedInUser.isRider === true
+      ) {
+        navigate("/dashboard", { replace: true });
+      }
+
+      // NORMAL CUSTOMER
+      else {
+        navigate("/", { replace: true });
+      }
     } catch (err) {
       console.error("Login error:", err);
 
       setError(
         err.response?.data?.message ||
-        err.message ||
-        "Login failed. Please try again."
+          err.message ||
+          "Login failed. Please try again."
       );
-
     } finally {
       setLoading(false);
     }
@@ -93,7 +112,7 @@ const Login = () => {
     >
       <form onSubmit={handleSubmit} className="space-y-5">
 
-        {/* Error Message */}
+        {/* ERROR MESSAGE */}
         {error && (
           <div
             role="alert"
@@ -103,7 +122,7 @@ const Login = () => {
           </div>
         )}
 
-        {/* Email */}
+        {/* EMAIL */}
         <div>
           <label className="mb-2 block text-sm font-semibold text-slate-700">
             Email address
@@ -128,7 +147,7 @@ const Login = () => {
           </div>
         </div>
 
-        {/* Password */}
+        {/* PASSWORD */}
         <div>
           <label className="mb-2 block text-sm font-semibold text-slate-700">
             Password
@@ -153,7 +172,9 @@ const Login = () => {
 
             <button
               type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
+              onClick={() =>
+                setShowPassword((prev) => !prev)
+              }
               aria-label={
                 showPassword ? "Hide password" : "Show password"
               }
@@ -168,7 +189,7 @@ const Login = () => {
           </div>
         </div>
 
-        {/* Remember Me and Forgot Password */}
+        {/* REMEMBER ME AND RESET PASSWORD */}
         <div className="flex flex-wrap items-center justify-between gap-3">
 
           <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
@@ -185,14 +206,14 @@ const Login = () => {
 
           <Link
             to="/forgot-password"
-            className="text-sm font-semibold text-blue-600 hover:text-blue-700"
+            className="text-sm font-semibold text-blue-600 transition hover:text-blue-700"
           >
-            Forgot password?
+            Reset Password?
           </Link>
 
         </div>
 
-        {/* Submit Button */}
+        {/* LOGIN BUTTON */}
         <button
           type="submit"
           disabled={loading}
@@ -200,7 +221,10 @@ const Login = () => {
         >
           {loading ? (
             <>
-              <Loader2 size={18} className="animate-spin" />
+              <Loader2
+                size={18}
+                className="animate-spin"
+              />
               Signing in...
             </>
           ) : (
@@ -213,7 +237,7 @@ const Login = () => {
 
       </form>
 
-      {/* Signup Link */}
+      {/* SIGNUP LINK */}
       <p className="mt-8 text-center text-sm text-slate-500">
         Don't have an account?{" "}
 

@@ -23,13 +23,21 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
 
+    // User role
     role: {
       type: String,
       enum: ["admin", "user"],
       default: "user",
     },
 
-    // Identifies whether a user is a delivery rider
+    // Admin access request status
+    adminRequestStatus: {
+      type: String,
+      enum: ["none", "pending", "approved", "rejected"],
+      default: "none",
+    },
+
+    // Rider identification
     isRider: {
       type: Boolean,
       default: false,
@@ -41,16 +49,34 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
-    // Rider's current location
+    // Maximum 2 active orders
+    activeOrdersCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 2,
+    },
+
+    // Rider current location
     currentLocation: {
       latitude: {
         type: Number,
         default: null,
+        min: -90,
+        max: 90,
       },
+
       longitude: {
         type: Number,
         default: null,
+        min: -180,
+        max: 180,
       },
+    },
+
+    lastLocationUpdatedAt: {
+      type: Date,
+      default: null,
     },
 
     isVerified: {
@@ -61,7 +87,17 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-userSchema.index({ isRider: 1, isAvailable: 1 });
+// Indexes
+userSchema.index({
+  isRider: 1,
+  isAvailable: 1,
+  activeOrdersCount: 1,
+});
+
+userSchema.index({
+  role: 1,
+  adminRequestStatus: 1,
+});
 
 const User = mongoose.model("User", userSchema);
 

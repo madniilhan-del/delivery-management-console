@@ -31,7 +31,7 @@ const cookieOptions = {
   httpOnly: true,
   secure: appConfig.NODE_ENV === "production",
   sameSite: "lax",
-  path: "/api/auth",
+  path: "/auth",
 };
 
 // ======================================
