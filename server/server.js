@@ -31,9 +31,14 @@ const app = express();
 // 1. MIDDLEWARE
 // ======================================
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://delivery-management-console-blue.vercel.app",
+]
+
 app.use(
   cors({
-    origin: appconfig.CLIENT_URL,
+    origin: allowedOrigins,
     credentials: true,
   })
 );
